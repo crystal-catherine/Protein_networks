@@ -68,8 +68,6 @@ Copyright © 2026 crystal-catherine.
 
 The original analysis code in this revision is licensed under the GNU General
 Public License, version 3 only (SPDX: `GPL-3.0-only`). See [LICENSE](LICENSE).
-The [previously released revision](https://github.com/crystal-catherine/Protein_networks/tree/5f100741902b5ca883d42fe4f573a429c76b86b1)
-remains available under the MIT license that accompanied it.
 
 The vendored Milisav null-model implementation remains under its own
 [BSD 3-Clause license](network_significance/third_party/milisav_strength_nulls/LICENSE).
