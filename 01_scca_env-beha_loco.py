@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixed-sparsity leave-one-centre-out sCCA for Supplementary Table 7."""
+"""Leave-one-centre-out sCCA."""
 
 import json
 import matplotlib
