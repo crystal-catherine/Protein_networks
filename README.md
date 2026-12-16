@@ -56,15 +56,6 @@ dependencies and STRING cache/download settings.
   cluster and brain scores; default 10,000 bootstrap resamples with BCa.
 - `utils.py`: shared analysis functions and their required helpers.
 
-### Reproduce the LOCO analysis for Supplementary Table 7
-
-1. From the repository root, check `DATA_DIR`, `COHORT_DIR`, and `OUTPUT_DIR` at the top of `01_scca_env-beha_loco.py`. Use the original 294,821-participant cohort, not the non-protein-only cohort. The frozen environment column list and cohort IDs come from the original sCCA run. The script will not overwrite an existing output directory.
-2. Run `python 01_scca_env-beha_loco.py`. It writes `validation_scores.csv` and `fold_metrics.csv`. Each fold estimates the age/sex regression and scaling parameters using the other centres and applies them unchanged to the held-out centre. Historical cohort and environmental QC were not recalculated within each fold.
-3. Run `python 01_scca_loco_permutation.py --scores <LOCO_OUTPUT>/validation_scores.csv --fold-metrics <LOCO_OUTPUT>/fold_metrics.csv --output-dir <LOCO_OUTPUT>/permutation_test_10000`. Replace `<LOCO_OUTPUT>` with the directory used in step 2. With fitted models fixed, 10,000 centre-wise permutations yield `fold_permutation_results.csv` and `pooled_permutation_results.csv`. Do not substitute nominal Pearson P values for permutation P values.
-
-Verify that
-inputs and outputs come from the intended analysis version before running.
-
 ## License
 
 Copyright © 2026 crystal-catherine.
