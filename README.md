@@ -26,7 +26,7 @@ Internal code dependencies are bundled:
 | --- | --- |
 | `01_scca_env-beha_loco.py` | `centre_clean_helpers.py`: `preprocess` and `PreprocessedSGCCA` (the projection adapter). |
 | `01_scca_env-beha.py`, `02_prot-med_env-beha.py`, `04_b_mcl_cluster_cca_brain_mediation.py` | `utils.py`. |
-| `network_significance/network_mcl_significance_1000.py` | `network_significance/network_mcl_significance.py`, which imports the bundled Milisav implementation. |
+| `03_network_significance/network_mcl_significance_1000.py` | `03_network_significance/network_mcl_significance.py`, which imports the bundled Milisav implementation. |
 | `01_scca_loco_permutation.py`, `analyze_loco_stability.py` | No local Python module imports; they require compatible outputs from previous analysis steps. |
 
 The R STRING–MCL script has no local R source dependencies. The `MCL` R package
@@ -46,8 +46,8 @@ reference and panel tables.
 | Test held-out LOCO score associations | `01_scca_loco_permutation.py` | Shuffle score correspondence within each held-out centre, keeping fitted models fixed; 10,000 permutations by default. |
 | Check stability across LOCO folds | `analyze_loco_stability.py` | Align component order and loading signs before comparing folds. |
 | Identify individual protein mediators | `02_prot-med_env-beha.py`, `utils.py` | Estimate indirect effects using SEM with 5,000 bootstrap resamples. |
-| Build and annotate STRING–MCL modules | `mediation_STRING_MCL_from_indirect.R` | Build weighted STRING networks, cluster proteins with MCL, and run enrichment. |
-| Test STRING–MCL network and module structure | `network_significance/network_mcl_significance_1000.py`, `network_significance/network_mcl_significance.py` (shared functions) | Use 1,000 random networks per component for global modularity and size-conditioned module tests. Use the first file as the entry point. |
+| Build and annotate STRING–MCL modules | `03_mediation_STRING_MCL_from_indirect.R` | Build weighted STRING networks, cluster proteins with MCL, and run enrichment. |
+| Test STRING–MCL network and module structure | `03_network_significance/network_mcl_significance_1000.py`, `03_network_significance/network_mcl_significance.py` (shared functions) | Use 1,000 random networks per component for global modularity and size-conditioned module tests. Use the first file as the entry point. |
 | Test brain mediation using module scores | `04_b_mcl_cluster_cca_brain_mediation.py` | Use precomputed module and brain scores and estimate indirect effects with 10,000 BCa bootstrap resamples. |
 
 ## Scripts and settings
@@ -59,15 +59,15 @@ reference and panel tables.
 - `analyze_loco_stability.py`: loading sign/order alignment, stability and reporting;
   uses compatible fold, reference and panel directories.
 - `02_prot-med_env-beha.py`: protein SEM with 5,000 bootstrap resamples.
-- `mediation_STRING_MCL_from_indirect.R`: builds networks and modules and runs
+- `03_mediation_STRING_MCL_from_indirect.R`: builds networks and modules and runs
   enrichment; supply the matching filtered mediation table, protein background
   and best-parameter table. 
-- `network_significance/network_mcl_significance_1000.py`: the integrated entry
+- `03_network_significance/network_mcl_significance_1000.py`: the integrated entry
   point. It refits MCL on 1,000 random weighted networks per component by default,
   tests modules against size-conditioned null distributions, and reports global
   modularity results. Its `--result-root` must contain the
   matching `intersection_sets/` and `umap/cluster_names.csv`.
-- `network_significance/network_mcl_significance.py`: provides shared graph,
+- `03_network_significance/network_mcl_significance.py`: provides shared graph,
   randomization and MCL functions used by the integrated entry point. If run
   directly, it instead runs the legacy analysis (10,000 null graphs by default),
   keeping the observed protein memberships fixed for module-level tests. These
@@ -85,5 +85,5 @@ The original analysis code in this revision is licensed under the GNU General
 Public License, version 3 only (SPDX: `GPL-3.0-only`). See [LICENSE](LICENSE).
 
 The vendored Milisav null-model implementation remains under its own
-[BSD 3-Clause license](network_significance/third_party/milisav_strength_nulls/LICENSE).
+[BSD 3-Clause license](03_network_significance/third_party/milisav_strength_nulls/LICENSE).
 No research data or rights to access them are provided by this license.
