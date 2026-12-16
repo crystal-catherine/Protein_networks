@@ -70,7 +70,7 @@ if __name__ == '__main__':
     covariates = np.column_stack((dummy_code(np.array(df_merged.Sex), iscontinous=False, demean=True), dummy_code(np.array(df_merged.Age), iscontinous=True, demean=True)))
     covariates = np.column_stack((covariates, dummy_code(np.array(df_merged.BMI), iscontinous=True, demean=True)))
     covariates = np.column_stack((covariates, dummy_code(np.array(df_merged.Plate), iscontinous=False, demean=True)))
-    # # 创建编码后的协变量列并添加到数据框
+    # # Create the encoded covariate columns and add them to the DataFrame
     base_covars = []
     df_merged, base_covars = add_dummy_columns(df_merged, df_merged.Sex, 'Sex', False, base_covars)
     df_merged, base_covars = add_dummy_columns(df_merged, df_merged.Age, 'Age', True, base_covars)
@@ -90,7 +90,7 @@ if __name__ == '__main__':
     columns = [col for col in df_merged.columns if col != "eid"]
     df_merged[columns] = scale(np.array(df_merged[columns]))
 
-    # # "直方图"
+    # # "Histogram"
     # # all_protein_values = df_merged[prot_columns].values.flatten()
     # # clipped_values = np.clip(all_protein_values, -10, 10)
 
@@ -105,19 +105,19 @@ if __name__ == '__main__':
     # # plt.savefig('protein_histogram_clipped.png', dpi=300, bbox_inches='tight')
     # # plt.close()
 
-    # # "相关性热图"
-    # # # 计算相关系数矩阵（只考虑蛋白质数据列）
+    # # "Correlation heatmap"
+    # # # Compute the correlation matrix using only the protein columns
     # # correlation_matrix = df_merged[prot_columns].corr()
     # # correlation_matrix.to_csv('protein_correlation_matrix.csv')
 
-    # # # 绘制相关性热图
+    # # # Plot the correlation heatmap
     # # plt.figure(figsize=(12, 10))
     # # sns.heatmap(correlation_matrix, cmap="coolwarm", annot=False, center=0, mask=np.abs(correlation_matrix) < 0.9, )
 
-    # # # 设置标题
+    # # # Set the title
     # # plt.title("Protein Correlation Map")
 
-    # # # 保存图像
+    # # # Save the figure
     # # plt.savefig('protein_correlation_map_masked.png', dpi=300, bbox_inches='tight')
     # # plt.close()
 
@@ -160,15 +160,15 @@ if __name__ == '__main__':
         all_results = []
         for j in tqdm(range(0, len(prot_columns))):
             med = prot_columns[j]
-            """对应中介模型：
-            环境 --> 蛋白 --> 行为
-            蛋白 ~ 环境 + 协变量（年龄，性别，BMI，Plate）
-            行为 ~ 蛋白 + 协变量（年龄，性别）"""
+            """Corresponding mediation model:
+            Environment --> Protein --> Behavior
+            Protein ~ Environment + covariates (age, sex, BMI, plate)
+            Behavior ~ Protein + covariates (age, sex)"""
             p, inspect_rep, direct_rep, env_prot_rep, prot_beha_rep, indirect_rep = single_mediator(data=df_merged,
                                                                                                     x=env_comp,
                                                                                                     m=med,
                                                                                                     m_covariates=None,
-                                                                                                    y_covariates=base_covars,  # 添加协变量参数
+                                                                                                    y_covariates=base_covars,  # Add the covariate argument
                                                                                                     y=beha_comp,
                                                                                                     n_boot=5000,
                                                                                                     n_jobs=48)
