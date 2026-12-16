@@ -143,7 +143,7 @@ def scale_from_training(data, train_index):
 	return(scaler.transform(data))
 
 n_comp = 3
-N_PERMUTATIONS = 5_000
+N_PERMUTATIONS = 5000
 
 output_dir = f"../01_scca_env-beha/n_comp{n_comp}_new_SES/"
 if not os.path.exists(output_dir):
@@ -193,8 +193,6 @@ common_items = set(subject_list[0])
 for arr in subject_list[1:]:
 	common_items = common_items.intersection(arr)
 subset_subjects = np.sort(list(common_items))
-print("Final number of subs: ", len(subset_subjects))
-# Final number of subs:  303049
 
 pdenvironment = pdenvironment.loc[subset_subjects]
 pdbehav = pdbehav.loc[subset_subjects]
