@@ -21,7 +21,7 @@ dependencies and STRING cache/download settings.
 | Core step | File(s) | What it does |
 | --- | --- | --- |
 | Fit the environmental–behavioural sCCA | `01_scca_env-beha.py` | Fit and evaluate the fixed-split model; 5,000 model-refit permutations by default. |
-| Validate across assessment centres (LOCO) | `01_scca_env-beha_centre_cv.py`, `01_scca_env-beha_loro.py`, `centre_clean_helpers.py` | Leave one centre out per fold; includes input loading and preprocessing helpers. |
+| Validate across assessment centres (LOCO) | `01_scca_env-beha_loro.py` | Fit the model on the other centres and score the held-out centre; fit age/sex adjustment on each training fold. |
 | Test held-out LOCO score associations | `01_scca_loco_permutation.py` | Shuffle score correspondence within each held-out centre, keeping fitted models fixed; 10,000 permutations by default. |
 | Check stability across LOCO folds | `analyze_loco_stability.py` | Align component order and loading signs before comparing folds. |
 | Identify individual protein mediators | `02_prot-med_env-beha.py`, `utils.py` | Estimate indirect effects using SEM with 5,000 bootstrap resamples. |
@@ -32,10 +32,7 @@ dependencies and STRING cache/download settings.
 ## Scripts and settings
 
 - `01_scca_env-beha.py`: fixed-split sCCA, default 5,000 model-refit permutations.
-- `01_scca_env-beha_centre_cv.py`: centre-wise cross-validation. Its helper
-  `01_scca_env-beha_loro.py` provides dataset loading; preprocessing is in
-  `centre_clean_helpers.py`. Sparsity-grid tuning uses its own distinct
-  `--tuning-permutations` setting (200 by default).
+- `01_scca_env-beha_loro.py`: leave-one-centre-out sCCA with fold-specific preprocessing.
 - `01_scca_loco_permutation.py`: held-out-centre conditional inference, default
   `--permutations 10000`. Use held-out scores and fold metrics from the same run.
 - `analyze_loco_stability.py`: loading sign/order alignment, stability and reporting;
