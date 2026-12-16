@@ -8,13 +8,34 @@ data, fitted models, generated tables, or participant identifiers are included.
 Python dependencies include NumPy, pandas, SciPy, scikit-learn, statsmodels,
 matplotlib, seaborn, joblib, semopy, pyprocessmacro, tqdm, and Excel backends
 (openpyxl and xlsxwriter). The sCCA scripts use the project's sparsemodels
-wrapper with its compiled extension and R/RGCCA integration (RGCCA v3.0.3 as
-specified by the manuscript). Use the project's compatible build of that wrapper;
-it is an external dependency and is not included here. The integrated network
-script requires Python 3.10+, bctpy (imported as bct) and a POSIX environment. The R script additionally
-uses readxl, readr, dplyr, stringr, tibble, purrr, igraph, STRINGdb, clusterProfiler,
-org.Hs.eg.db, AnnotationDbi and ReactomePA. See the R script for optional enrichment
-dependencies and STRING cache/download settings.
+wrapper. The integrated network script requires Python 3.10+, bctpy (imported as
+`bct`) and a POSIX environment. The R script additionally uses readxl, readr,
+dplyr, stringr, tibble, purrr, igraph, STRINGdb, clusterProfiler, org.Hs.eg.db,
+AnnotationDbi and ReactomePA.
+
+The released code is not self-contained: `sparsemodels` is an external runtime
+dependency for the sCCA scripts and for scripts that import `utils.py`. Use the
+project's compatible build, including its compiled `sparsemodels.cynumstats`
+extension. The sCCA wrapper also needs `rpy2` linked to R with RGCCA v3.0.3, as
+specified by the manuscript. Install the compatible RGCCA version before running
+rather than relying on installation at first import.
+
+Internal code dependencies are bundled:
+
+| Entry point | Bundled code it uses |
+| --- | --- |
+| `01_scca_env-beha_loco.py` | `centre_clean_helpers.py`: `preprocess` and `PreprocessedSGCCA` (the projection adapter). |
+| `01_scca_env-beha.py`, `02_prot-med_env-beha.py`, `04_b_mcl_cluster_cca_brain_mediation.py` | `utils.py`. |
+| `network_significance/network_mcl_significance_1000.py` | `network_significance/network_mcl_significance.py`, which imports the bundled Milisav implementation. |
+| `01_scca_loco_permutation.py`, `analyze_loco_stability.py` | No local Python module imports; they require compatible outputs from previous analysis steps. |
+
+The R STRING–MCL script has no local R source dependencies. The `MCL` R package
+is optional in `auto` mode (built-in fallback) and required when explicitly
+selecting the `MCL` backend. STRING data, enrichment annotations, and
+analysis-specific input tables are not bundled; see the R script for its
+cache/download settings. Reproducing the analysis also requires the authorized
+study inputs, prior-stage outputs and, for the stability report, compatible
+reference and panel tables.
 
 ## Methods at a glance
 
