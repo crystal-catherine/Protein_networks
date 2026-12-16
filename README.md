@@ -48,7 +48,7 @@ reference and panel tables.
 | Identify individual protein mediators | `02_prot-med_env-beha.py`, `utils.py` | Estimate indirect effects using SEM with 5,000 bootstrap resamples. |
 | Build and annotate STRING–MCL modules | `03_mediation_STRING_MCL_from_indirect.R` | Build weighted STRING networks, cluster proteins with MCL, and run enrichment. |
 | Test STRING–MCL network and module structure | `03_network_significance/network_mcl_significance_1000.py`, `03_network_significance/network_mcl_significance.py` (shared functions) | Use 1,000 random networks per component for global modularity and size-conditioned module tests. Use the first file as the entry point. |
-| Test brain mediation using module scores | `04_b_mcl_cluster_cca_brain_mediation.py` | Use precomputed module and brain scores and estimate indirect effects with 10,000 BCa bootstrap resamples. |
+| Test brain mediation using module scores | `04_b_mcl_cluster_cca_brain_mediation.py` | Fixed-behavior-view CCA with precomputed module PC1 and brain scores; 10,000 BCa bootstrap resamples. |
 
 ## Scripts and settings
 
@@ -72,8 +72,16 @@ reference and panel tables.
   directly, it runs the standalone global modularity test only (10,000 null
   graphs by default). Use the integrated entry point for module-level tests.
   The third-party random-network code and license are included.
-- `04_b_mcl_cluster_cca_brain_mediation.py`: brain mediation using precomputed
-  cluster and brain scores; default 10,000 bootstrap resamples with BCa.
+- `04_b_mcl_cluster_cca_brain_mediation.py`: uses only the fixed-behavior-view
+  analysis. Use `python 04_b_mcl_cluster_cca_brain_mediation.py --optimal`
+  (also the default with no options), or use `--sparsity 0.3` to read the
+  fixed-view score file produced at that sparsity. These are alternative
+  inputs; this script does not select sparsity or refit CCA. All three
+  components, five imaging modalities and 10,000 BCa bootstrap draws remain
+  fixed. Shared relative input paths are grouped in `Inputs`; the output
+  directory is specific to the selected sparsity, and `NUM_WORKERS` controls
+  parallelism. Reproducing a historical table requires the corresponding
+  archived input snapshots, not simply the same filenames.
 - `utils.py`: shared analysis functions and their required helpers.
 
 ## License
