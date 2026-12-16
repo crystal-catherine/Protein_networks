@@ -31,14 +31,8 @@ if __name__ == '__main__':
     print("1) loading data ...")
     results_folder = "../01_scca_env-beha/n_comp3_new_SES/"
     if CONFIGs.mode == 'train':
-        # env_df = pd.read_csv("../1_sCCA_more/env-beha_n_comp-3/NNI_s0.3/train/Environmental_Comps.csv").dropna()
-        # beha_df = pd.read_csv("../1_sCCA_more/env-beha_n_comp-3/NNI_s0.3/train/Psychiatric_Comps.csv").dropna()
-        # env_beha_df = pd.merge(env_df, beha_df, on="eid")
         env_beha_df = pd.read_csv(os.path.join(results_folder, "Train_Comps.csv")).dropna()
     elif CONFIGs.mode == 'test':
-        # env_df = pd.read_csv("../1_sCCA_more/env-beha_n_comp-3/NNI_s0.3/test/Environmental_Comps.csv").dropna()
-        # beha_df = pd.read_csv("../1_sCCA_more/env-beha_n_comp-3/NNI_s0.3/test/Psychiatric_Comps.csv").dropna()
-        # env_beha_df = pd.merge(env_df, beha_df, on="eid")
         env_beha_df = pd.read_csv(os.path.join(results_folder, "Test_Comps.csv")).dropna()
     elif CONFIGs.mode == 'all':
         env_beha_df_train = pd.read_csv(os.path.join(results_folder, "Train_Comps.csv")).dropna()
@@ -48,13 +42,7 @@ if __name__ == '__main__':
         env_df = pd.read_csv(os.path.join(results_folder, "Environmental_Comps.csv")).dropna()
         beha_df = pd.read_csv(os.path.join(results_folder, "Psychiatric_Comps.csv")).dropna()
         env_beha_df = pd.merge(env_df, beha_df, on="eid")
-        # env_beha_df = pd.read_csv("../1_sCCA/env-beha_n_comp-3/NI_s0.3/Train_Comps.csv").dropna()
-
-    # if CONFIGs.mode == 'ni':
-    #     prot_df = pd.read_csv("../0_dataset/new_split/NI/NI_protein0.csv").dropna()
-    # else:
-    #     prot_df = pd.read_csv("../0_dataset/new_split/NNI/NNI_protein0.csv").dropna().iloc[:, 1:]
-
+        
     if CONFIGs.mode == 'ni':
         prot_df = pd.read_csv("../0_dataset_All/protein_index2.csv")
     else:
@@ -74,8 +62,6 @@ if __name__ == '__main__':
     base_covars = []
     df_merged, base_covars = add_dummy_columns(df_merged, df_merged.Sex, 'Sex', False, base_covars)
     df_merged, base_covars = add_dummy_columns(df_merged, df_merged.Age, 'Age', True, base_covars)
-    # df_merged, prot_covars = add_dummy_columns(df_merged, df_merged.BMI, 'BMI', True, base_covars)
-    # df_merged, covariate_cols = add_dummy_columns(df_merged, df_merged.Plate, 'Plate', False, covariate_cols)
 
     print("3) regressing residual data ...")
     df_merged[prot_columns] = regression_reduce_data(scale(np.array(df_merged[prot_columns])), covariates)
@@ -84,44 +70,10 @@ if __name__ == '__main__':
     pdbehav = pdbehav.drop(columns=['Seen a doctor (GP)', 'Seen a psychiatrist'])
     pdbehav = pdbehav.fillna(pdbehav.median(numeric_only=True))
     pdbehav = pdbehav[pdbehav['eid'].isin(df_merged['eid'])]
-    # plot_covariates_behaviors(df_merged, pdbehav, '0_info/prot-med_env-beha/')
 
     print("4) scaling data ...")
     columns = [col for col in df_merged.columns if col != "eid"]
     df_merged[columns] = scale(np.array(df_merged[columns]))
-
-    # # "Histogram"
-    # # all_protein_values = df_merged[prot_columns].values.flatten()
-    # # clipped_values = np.clip(all_protein_values, -10, 10)
-
-    # # plt.figure(figsize=(8, 5))
-    # # plt.hist(clipped_values, bins=50, edgecolor='black', alpha=0.7, density=True)
-    # # plt.xlabel('Standardized Protein Expression')
-    # # plt.ylabel('Density')
-    # # plt.title('Histogram of All Standardized Protein Data (-10 to 10)')
-    # # plt.xlim(-10, 10)
-    # # plt.grid(axis='y', alpha=0.75)
-
-    # # plt.savefig('protein_histogram_clipped.png', dpi=300, bbox_inches='tight')
-    # # plt.close()
-
-    # # "Correlation heatmap"
-    # # # Compute the correlation matrix using only the protein columns
-    # # correlation_matrix = df_merged[prot_columns].corr()
-    # # correlation_matrix.to_csv('protein_correlation_matrix.csv')
-
-    # # # Plot the correlation heatmap
-    # # plt.figure(figsize=(12, 10))
-    # # sns.heatmap(correlation_matrix, cmap="coolwarm", annot=False, center=0, mask=np.abs(correlation_matrix) < 0.9, )
-
-    # # # Set the title
-    # # plt.title("Protein Correlation Map")
-
-    # # # Save the figure
-    # # plt.savefig('protein_correlation_map_masked.png', dpi=300, bbox_inches='tight')
-    # # plt.close()
-
-    # prot_beha_assoc = {}
 
     print("5) mediation analysis ...")
     for i in range(3):
@@ -162,13 +114,13 @@ if __name__ == '__main__':
             med = prot_columns[j]
             """Corresponding mediation model:
             Environment --> Protein --> Behavior
-            Protein ~ Environment + covariates (age, sex, BMI, plate)
-            Behavior ~ Protein + covariates (age, sex)"""
+            Protein ~ Environment + covariates
+            Behavior ~ Protein + covariates"""
             p, inspect_rep, direct_rep, env_prot_rep, prot_beha_rep, indirect_rep = single_mediator(data=df_merged,
                                                                                                     x=env_comp,
                                                                                                     m=med,
                                                                                                     m_covariates=None,
-                                                                                                    y_covariates=base_covars,  # Add the covariate argument
+                                                                                                    y_covariates=base_covars, 
                                                                                                     y=beha_comp,
                                                                                                     n_boot=5000,
                                                                                                     n_jobs=48)
@@ -176,7 +128,7 @@ if __name__ == '__main__':
             print(f"All Report:\n")
             print(inspect_rep)
             all_results_direct.append(direct_rep)
-            # indirect_rep['Name'] = med
+            
             all_results_prot.append(env_prot_rep)
             all_results_beha.append(prot_beha_rep)
 
