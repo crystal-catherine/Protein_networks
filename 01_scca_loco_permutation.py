@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Permutation inference for saved LOCO held-out sCCA scores.
+"""Permutation for LOCO held-out sCCA scores.
 
-The fitted fold models remain fixed. Within each held-out assessment centre,
+Within each held-out assessment centre,
 participant correspondence between the psychiatric and environmental scores is
 permuted. This tests out-of-sample score association conditional on the fitted
-model; it is not a training-pipeline or hyperparameter-selection permutation.
+model.
 """
 
 from __future__ import annotations
