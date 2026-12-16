@@ -21,7 +21,7 @@ dependencies and STRING cache/download settings.
 | Core step | File(s) | What it does |
 | --- | --- | --- |
 | Fit the environmental–behavioural sCCA | `01_scca_env-beha.py` | Fit and evaluate the fixed-split model; 5,000 model-refit permutations by default. |
-| Validate across assessment centres (LOCO) | `01_scca_env-beha_loro.py` | Fit the model on the other centres and score the held-out centre; fit age/sex adjustment on each training fold. |
+| Validate across assessment centres (LOCO) | `01_scca_env-beha_centre_cv.py`, `centre_clean_helpers.py` | Reproduce the fixed-sparsity fit for Supplementary Table 7; fit age/sex adjustment in the training centres only. |
 | Test held-out LOCO score associations | `01_scca_loco_permutation.py` | Shuffle score correspondence within each held-out centre, keeping fitted models fixed; 10,000 permutations by default. |
 | Check stability across LOCO folds | `analyze_loco_stability.py` | Align component order and loading signs before comparing folds. |
 | Identify individual protein mediators | `02_prot-med_env-beha.py`, `utils.py` | Estimate indirect effects using SEM with 5,000 bootstrap resamples. |
@@ -32,7 +32,7 @@ dependencies and STRING cache/download settings.
 ## Scripts and settings
 
 - `01_scca_env-beha.py`: fixed-split sCCA, default 5,000 model-refit permutations.
-- `01_scca_env-beha_loro.py`: leave-one-centre-out sCCA with fold-specific preprocessing.
+- `01_scca_env-beha_centre_cv.py`: fixed LOCO fitting for Supplementary Table 7, with behavioral and environmental sparsity set to 1.0 and 0.3. No CLI options or tuning.
 - `01_scca_loco_permutation.py`: held-out-centre conditional inference, default
   `--permutations 10000`. Use held-out scores and fold metrics from the same run.
 - `analyze_loco_stability.py`: loading sign/order alignment, stability and reporting;
@@ -55,6 +55,12 @@ dependencies and STRING cache/download settings.
 - `04_b_mcl_cluster_cca_brain_mediation.py`: brain mediation using precomputed
   cluster and brain scores; default 10,000 bootstrap resamples with BCa.
 - `utils.py`: shared analysis functions and their required helpers.
+
+### Reproduce the LOCO analysis for Supplementary Table 7
+
+1. From the repository root, check `DATA_DIR`, `COHORT_DIR`, and `OUTPUT_DIR` at the top of `01_scca_env-beha_centre_cv.py`. Use the original 294,821-participant cohort, not the non-protein-only cohort. The frozen environment column list and cohort IDs come from the original sCCA run. The script will not overwrite an existing output directory.
+2. Run `python 01_scca_env-beha_centre_cv.py`. It writes `validation_scores.csv` and `fold_metrics.csv`. Each fold estimates the age/sex regression and scaling parameters using the other centres and applies them unchanged to the held-out centre. Historical cohort and environmental QC were not recalculated within each fold.
+3. Run `python 01_scca_loco_permutation.py --scores <LOCO_OUTPUT>/validation_scores.csv --fold-metrics <LOCO_OUTPUT>/fold_metrics.csv --output-dir <LOCO_OUTPUT>/permutation_test_10000`. Replace `<LOCO_OUTPUT>` with the directory used in step 2. With fitted models fixed, 10,000 centre-wise permutations yield `fold_permutation_results.csv` and `pooled_permutation_results.csv`. Do not substitute nominal Pearson P values for permutation P values.
 
 Verify that
 inputs and outputs come from the intended analysis version before running.
