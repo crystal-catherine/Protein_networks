@@ -16,11 +16,11 @@ multiprocessing.set_start_method("fork", force=True)
 
 def bca_ci(boot_vals, jack_vals, theta_hat, ci=95):
     """
-    计算参数 theta_hat 的 BCa 置信区间。
-    boot_vals: bootstrap 样本的估计值 (1D array-like)
-    jack_vals: jackknife 样本的估计值 (1D array-like)
-    theta_hat: 原始样本估计值（单个标量）
-    ci: 置信水平，例如 95
+    Compute the BCa confidence interval for theta_hat.
+    boot_vals: estimates from bootstrap samples (1D array-like)
+    jack_vals: estimates from jackknife samples (1D array-like)
+    theta_hat: estimate from the original sample (scalar)
+    ci: confidence level, e.g., 95
     """
     boot_vals = np.asarray(boot_vals, dtype=float)
     jack_vals = np.asarray(jack_vals, dtype=float)
@@ -39,13 +39,13 @@ def bca_ci(boot_vals, jack_vals, theta_hat, ci=95):
     alpha_low = alpha / 2.0
     alpha_high = 1.0 - alpha / 2.0
 
-    # ---- 1. 计算 z0（bias-correction）----
+    # ---- 1. Compute z0 (bias correction) ----
     prop_less = np.mean(boot_vals < theta_hat)
     eps = 1.0 / (2.0 * len(boot_vals))
     prop_less = np.clip(prop_less, eps, 1 - eps)
     z0 = norm.ppf(prop_less)
 
-    # ---- 2. 计算加速参数 a（acceleration）----
+    # ---- 2. Compute the acceleration parameter a ----
     jack_mean = jack_vals.mean()
     centered = jack_mean - jack_vals
     den = 6.0 * (np.sum(centered ** 2) ** 1.5)
@@ -193,7 +193,7 @@ def fit_jackknife_index(drop_index, data, model_desc, missing_flag=False, verbos
 
 def jackknife_mediation_parallel(data, model_desc, n_jobs=-1, missing_flag=False, verbose=False):
     """
-    并行运行 leave-one-out jackknife，用于 mediation BCa acceleration。
+    Run a leave-one-out jackknife in parallel to estimate the mediation BCa acceleration.
     """
     indices = list(data.index)
     if n_jobs == -1:
@@ -231,11 +231,11 @@ def bootstrap_mediation_parallel(
     min_success_fraction=1.0,
 ):
     """
-    并行运行 bootstrap，自动跳过奇异样本。
+    Run the bootstrap in parallel, skipping singular resamples.
 
-    达到 ``n_boot`` 个成功拟合时立即停止。若达到 ``max_attempts`` 前未
-    满 ``n_boot``，但成功数达到 ``ceil(n_boot * min_success_fraction)``，
-    则返回所有成功拟合及其尝试信息；否则抛出错误。
+    Stop once ``n_boot`` successful fits are collected. If fewer than ``n_boot``
+    have succeeded when ``max_attempts`` is reached, return all successful fits and
+    their attempt metadata if the count is at least ``ceil(n_boot * min_success_fraction)``; otherwise raise an error.
     """
     boot_samples = []
     attempts = 0
@@ -246,7 +246,7 @@ def bootstrap_mediation_parallel(
         n_jobs_ = n_jobs
 
     while len(boot_samples) < n_boot and attempts < max_attempts:
-        # 生成新的 seeds
+        # Generate new seeds
         remain = n_boot - len(boot_samples)
         batch_size = min(remain * 2, max(n_jobs_ * 8, 100))
         batch_size = min(batch_size, max_attempts - attempts)
@@ -265,7 +265,7 @@ def bootstrap_mediation_parallel(
             for s in seeds
         )
 
-        # 只保留成功的
+        # Keep only successful fits
         results = [res for res in results if res is not None]
         boot_samples.extend(results)
         attempts += batch_size
@@ -308,18 +308,18 @@ def single_mediator(
     """
     single-mediation analysis and return the complete statistical results including confidence intervals.
 
-    use_bca: True 时使用 bias-corrected accelerated bootstrap CI；False 时使用普通 percentile bootstrap CI。
+    use_bca: If True, use a bias-corrected and accelerated bootstrap CI; otherwise use a percentile bootstrap CI.
     """
-    # 合并所有需要的变量
+    # Combine all required variables
     all_vars = [x, m, y]
     
-    # 动态添加协变量
+    # Add covariates dynamically
     if m_covariates:
         all_vars.extend(m_covariates)
     if y_covariates:
         all_vars.extend(y_covariates)
     
-    # 用 dict.fromkeys 保持顺序，比 set 更稳
+    # Use dict.fromkeys to preserve order, unlike a set
     all_vars = list(dict.fromkeys(all_vars))
     df = data[all_vars].copy().rename(columns={x: "X", m: "M", y: "Y"})
 
@@ -329,7 +329,7 @@ def single_mediator(
             Y ~ M + X
         """
     else:
-        # 动态构建模型描述
+        # Build model specifications dynamically
         m_cov_str = " + ".join(m_covariates) if m_covariates else ""
         y_cov_str = " + ".join(y_covariates) if y_covariates else ""
 
@@ -357,12 +357,12 @@ def single_mediator(
 
     results = model.inspect(std_est=True) # whether to standardize for one std
 
-    # 主模型提取 a / b / c'
+    # Extract a / b / c' from the main model
     a_row = results[(results["lval"] == "M") & (results["rval"] == "X") & (results["op"] == "~")].iloc[0]
     b_row = results[(results["lval"] == "Y") & (results["rval"] == "M") & (results["op"] == "~")].iloc[0]
     c_row = results[(results["lval"] == "Y") & (results["rval"] == "X") & (results["op"] == "~")].iloc[0]
 
-    # bootstrap：只收集 a, b, c'
+    # Bootstrap: collect only a, b, and c'
     boot_params, bootstrap_details = bootstrap_mediation_parallel(
         df, model_desc, n_boot=n_boot, n_jobs=n_jobs,
         missing_flag=missing_flag, verbose=False,
@@ -444,9 +444,9 @@ def single_mediator(
 
 def _plot_continuous_percentage(series, bins_edges, title, xlabel, outpath, y_max=100):
     """
-    连续型变量的百分比分布直方图：
-    - bins_edges: 已经给好的 bin 边界（array）
-    - y 轴是真正的百分比（0-100）
+    Percentage histogram for a continuous variable:
+    - bins_edges: precomputed bin edges (array)
+    - The y-axis displays percentages (0–100)
     """
     vals = series.dropna().values
     if len(vals) == 0:
@@ -467,7 +467,7 @@ def _plot_continuous_percentage(series, bins_edges, title, xlabel, outpath, y_ma
     plt.bar(centers, percents, width=widths, color='skyblue', edgecolor='black', align='center')
     plt.xlabel(xlabel)
     plt.ylabel('Percentage (%)')
-    # 设定 y 轴可见范围
+    # Set the visible y-axis range
     plt.ylim(0, y_max)
     plt.title(title)
 
@@ -478,18 +478,18 @@ def _plot_continuous_percentage(series, bins_edges, title, xlabel, outpath, y_ma
 def _plot_discrete_percentage(series, title, xlabel, outpath,
                               xlabels=None):
     """
-    离散型变量的百分比柱状图：
-    - 自动用 np.unique 找到所有取值（支持归一化前后，例如 [0,1,2] / [0,0.5,1]）
-    - x 轴位置用真实取值，xlabels 可选：用于显示“类别编号”（如 0,1,2,...）
+    Percentage bar chart for a discrete variable:
+    - Use np.unique to find all observed values, before or after normalization (e.g., [0,1,2] or [0,0.5,1])
+    - Use observed values as x-positions; optional xlabels can display category indices (e.g., 0,1,2,...)
     """
     vals = series.dropna().values
     if len(vals) == 0:
         print(f"[Warning] No valid values for {xlabel}, skip plotting.")
         return
 
-    # 唯一值（排序）
+    # Sorted unique values
     uniq_vals = np.sort(np.unique(vals))
-    # 统计每个唯一值的频数
+    # Count occurrences of each unique value
     counts = np.array([(vals == v).sum() for v in uniq_vals])
     total = counts.sum()
     if total == 0:
@@ -498,7 +498,7 @@ def _plot_discrete_percentage(series, title, xlabel, outpath,
 
     percents = counts / total * 100.0
 
-    # 如果没给 xlabels，就直接用真实取值字符串
+    # If xlabels is not supplied, use the observed values as strings
     if xlabels is None:
         xlabels = [str(v) for v in uniq_vals]
 
@@ -518,16 +518,16 @@ def _plot_discrete_percentage(series, title, xlabel, outpath,
 def plot_covariates_behaviors(pdcovariates, pdbehav, outdir):
     os.makedirs(outdir, exist_ok=True)
 
-    # ====== 基本 Covariate 信息（仍然打印原始统计） ======
+    # ====== Basic covariate information (still print the original summary statistics) ======
     print("Age range:", pdcovariates['Age'].min(), "-", pdcovariates['Age'].max())
     print("Age statistics:", pdcovariates['Age'].mean(), "+/-", pdcovariates['Age'].std())
     print("Sex(M/F):", len(pdcovariates[pdcovariates['Sex'] == 1]),
           "/", len(pdcovariates[pdcovariates['Sex'] == 0]))
 
-    # ====== Age：连续变量百分比分布 ======
+    # ====== Age: percentage distribution for a continuous variable ======
     age_vals = pdcovariates['Age'].dropna().values
     if len(age_vals) > 0:
-        age_bins = 30   # 可调整
+        age_bins = 30   # Adjustable
         age_min = age_vals.min()
         age_max = age_vals.max()
         age_bins_edges = np.linspace(age_min, age_max, age_bins + 1)
@@ -541,17 +541,17 @@ def plot_covariates_behaviors(pdcovariates, pdbehav, outdir):
             y_max=9
         )
 
-    # ====== Sex：二值离散变量百分比 ======
-    # 这里默认 0/1，标签为 Female/Male；如果你的编码相反，可在这里对调
+    # ====== Sex: percentage distribution for a binary variable ======
+    # This assumes 0/1 correspond to Female/Male; swap the labels here if the coding is reversed
     _plot_discrete_percentage(
         series=pdcovariates['Sex'],
         title='Sex Distribution',
         xlabel='Sex',
         outpath=os.path.join(outdir, 'Sex_distribution.png'),
-        xlabels=['Female', 'Male']  # 这里是“显示标签”，不依赖是否归一化
+        xlabels=['Female', 'Male']  # Display labels are independent of normalization
     )
 
-    # ====== Behavioral Variables：逐列输出百分比分布 ======
+    # ====== Behavioral variables: percentage distribution for each column ======
     for col in pdbehav.columns:
         if col == 'eid':
             continue
@@ -567,28 +567,28 @@ def plot_covariates_behaviors(pdcovariates, pdbehav, outdir):
             print(f"[Info] Column {col} has no valid data, skip.")
             continue
 
-        # 根据列名决定“标签方式”，但真实位置由 np.unique 决定
+        # Choose the label format from the column name, but use np.unique to determine the actual positions
         uniq_vals = np.sort(np.unique(vals))
         n_levels = len(uniq_vals)
 
-        # 默认：用 0,1,...,n-1 作为等级标签（无论有没有归一化）
+        # By default, label levels 0,1,...,n-1, whether or not the values are normalized
         default_level_labels = list(range(n_levels))
 
         if col in ['Depressed mood', 'Unenthusiasm', 'Tenseness', 'Tiredness']:
-            # 这几个本质是 0/1/2/3 等级变量：
+            # These variables have four ordinal levels: 0, 1, 2, and 3
             xlabels = default_level_labels
 
         elif col == 'Alcohol status' or col == 'Smoke':
-            # 本质是 0/1/2 三个等级：
+            # This variable has three ordinal levels: 0, 1, and 2
             xlabels = default_level_labels
 
         elif col == 'Grief and stress':
-            # 无论数值是 [0,1,2,3,4,5,6] 还是归一化 [0,1/6,...,1]，都用 0-6 做标签
-            # 如果不是 7 个等级，也会自动按 unique 数量适配
+            # Label the levels 0–6 whether values are [0,1,2,3,4,5,6] or normalized to [0,1/6,...,1]
+            # Adapt to the observed unique values when there are not exactly seven levels
             xlabels = default_level_labels
 
         else:
-            # 其他默认当作离散分类（通常是 0/1）
+            # Treat other variables as discrete categories by default (usually 0/1)
             xlabels = default_level_labels
 
         _plot_discrete_percentage(
