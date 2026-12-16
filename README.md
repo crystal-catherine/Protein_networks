@@ -69,9 +69,8 @@ reference and panel tables.
   matching `intersection_sets/` and `umap/cluster_names.csv`.
 - `03_network_significance/network_mcl_significance.py`: provides shared graph,
   randomization and MCL functions used by the integrated entry point. If run
-  directly, it instead runs the legacy analysis (10,000 null graphs by default),
-  keeping the observed protein memberships fixed for module-level tests. These
-  module p-values are not interchangeable with the integrated results.
+  directly, it runs the standalone global modularity test only (10,000 null
+  graphs by default). Use the integrated entry point for module-level tests.
   The third-party random-network code and license are included.
 - `04_b_mcl_cluster_cca_brain_mediation.py`: brain mediation using precomputed
   cluster and brain scores; default 10,000 bootstrap resamples with BCa.

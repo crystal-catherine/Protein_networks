@@ -3,9 +3,8 @@
 
 The global test reruns MCL on degree-preserving, weight-distribution-preserving
 random networks whose node strengths are optimized by simulated annealing.
-Cluster-level tests keep the observed protein sets fixed and compare their
-internal density, internal weight, and weighted conductance with the same null
-ensemble.
+When imported, this module provides the graph and randomization helpers used
+by the integrated size-conditioned module tests.
 """
 
 from __future__ import annotations
@@ -66,7 +65,8 @@ def parse_args(*, integrated: bool = False) -> argparse.Namespace:
     parser.add_argument("--anneal-iterations", type=int, default=10_000)
     parser.add_argument("--anneal-temperature", type=float, default=1000.0)
     parser.add_argument("--anneal-cooling-fraction", type=float, default=0.5)
-    parser.add_argument("--min-cluster-size", type=int, default=5)
+    if integrated:
+        parser.add_argument("--min-cluster-size", type=int, default=5)
     parser.add_argument("--mcl-expansion", type=int, default=2)
     parser.add_argument("--mcl-max-iterations", type=int, default=100)
     parser.add_argument("--mcl-convergence-tol", type=float, default=1e-6)
@@ -266,19 +266,11 @@ def null_iteration(data: ComponentData, args: argparse.Namespace, seed: int) -> 
         args.mcl_prune_threshold,
         args.mcl_assignment_threshold,
     )
-    result: dict[str, object] = {
+    return {
         "modularity": weighted_modularity(len(data.nodes), null_edges, null_weights, labels),
         "n_clusters": int(len(np.unique(labels))),
         **preservation,
-        "clusters": {},
     }
-    for label in np.unique(data.observed_labels):
-        members = data.observed_labels == label
-        if members.sum() >= args.min_cluster_size:
-            result["clusters"][str(label)] = cluster_metrics(
-                len(data.nodes), null_edges, null_weights, members
-            )
-    return result
 
 
 def empirical_p(observed: float, null: np.ndarray, tail: str) -> float:
@@ -344,30 +336,7 @@ def analyze_component(data: ComponentData, args: argparse.Namespace, seed: int):
         "median_strength_nrmse": float(null_table["strength_nrmse"].median()),
     }
 
-    cluster_rows = []
-    for label in np.unique(data.observed_labels):
-        members = data.observed_labels == label
-        if members.sum() < args.min_cluster_size:
-            continue
-        observed = cluster_metrics(len(data.nodes), data.edges, data.weights, members)
-        null_by_metric = {
-            metric: np.asarray([row["clusters"][str(label)][metric] for row in null_results])
-            for metric in observed
-        }
-        member_symbols = ";".join(np.asarray(data.protein_symbols)[members])
-        row = {
-            "component": data.component,
-            "cluster": int(label),
-            "cluster_size": int(members.sum()),
-            "proteins": member_symbols,
-        }
-        for metric, value in observed.items():
-            tail = "less" if metric == "weighted_conductance" else "greater"
-            row[f"observed_{metric}"] = value
-            row[f"null_{metric}_mean"] = float(np.nanmean(null_by_metric[metric]))
-            row[f"p_{metric}"] = empirical_p(value, null_by_metric[metric], tail)
-        cluster_rows.append(row)
-    return global_row, pd.DataFrame(cluster_rows), null_table
+    return global_row, null_table
 
 
 def plot_global_nulls(global_table: pd.DataFrame, null_table: pd.DataFrame, output: Path) -> None:
@@ -397,16 +366,14 @@ def main() -> None:
     (args.output_dir / "figures").mkdir(exist_ok=True)
     seed_children = np.random.SeedSequence(args.seed).spawn(len(COMPONENTS))
     global_rows = []
-    cluster_tables = []
     null_tables = []
     input_files = {}
     for component, seed_sequence in zip(COMPONENTS, seed_children, strict=True):
         data = load_component(args.result_root, component)
-        global_row, cluster_table, null_table = analyze_component(
+        global_row, null_table = analyze_component(
             data, args, int(seed_sequence.generate_state(1, dtype=np.uint64)[0])
         )
         global_rows.append(global_row)
-        cluster_tables.append(cluster_table)
         null_tables.append(null_table)
         input_files[component] = {
             "edge_file": str(data.edge_path),
@@ -417,13 +384,9 @@ def main() -> None:
 
     global_table = pd.DataFrame(global_rows)
     global_table["p_fdr_bh_3_components"] = bh(global_table["p_empirical"])
-    cluster_table = pd.concat(cluster_tables, ignore_index=True)
-    for metric in ("internal_density", "internal_weight", "weighted_conductance"):
-        cluster_table[f"p_{metric}_fdr_bh_all_clusters"] = bh(cluster_table[f"p_{metric}"])
     null_table = pd.concat(null_tables, ignore_index=True)
 
     global_table.to_csv(args.output_dir / "global_modularity_significance.csv", index=False)
-    cluster_table.to_csv(args.output_dir / "cluster_structural_significance.csv", index=False)
     null_table.to_csv(args.output_dir / "null_network_summary.csv.gz", index=False, compression="gzip")
     plot_global_nulls(global_table, null_table, args.output_dir / "figures" / "global_modularity_nulls")
 
@@ -441,23 +404,15 @@ def main() -> None:
             "function": "code/analysis/strength_preserving_rand_sa.py::strength_preserving_rand_sa",
             "license": "BSD-3-Clause",
         },
-        "cluster_test": (
-            "Observed size>=5 protein sets fixed; one-sided tests for higher internal density, "
-            "higher internal weight, and lower weighted conductance"
-        ),
         "partition_policy": (
             "Global tests use original_cluster when present so the observed partition is the "
-            "direct MCL output. Cluster-level tests use the current cluster column because it "
-            "defines the reported downstream modules."
+            "direct MCL output."
         ),
         "selection_scope": (
             "P values are conditional on the preselected STRING cutoff and MCL inflation; "
             "parameter robustness is assessed separately"
         ),
-        "multiple_testing": (
-            "BH-FDR across 3 global component tests and, separately for each metric, across all "
-            "reported size>=5 clusters"
-        ),
+        "multiple_testing": "BH-FDR across three global component tests",
         "parameters": {
             "n_nulls": args.nulls,
             "seed": args.seed,
@@ -467,7 +422,6 @@ def main() -> None:
             "anneal_iterations": args.anneal_iterations,
             "anneal_temperature": args.anneal_temperature,
             "anneal_cooling_fraction": args.anneal_cooling_fraction,
-            "min_cluster_size": args.min_cluster_size,
             "mcl_expansion": args.mcl_expansion,
             "mcl_max_iterations": args.mcl_max_iterations,
             "mcl_convergence_tol": args.mcl_convergence_tol,
